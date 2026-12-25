@@ -7,6 +7,13 @@ import {selectTablesCommentsAdapter} from "@/util/selectTablesCommentsAdapter";
 import {selectTablesColumnsCommentsAdapter} from "@/util/selectTablesColumnsCommentsAdapter";
 const conf = createConfig();
 const connections = conf.connections || [];
+
+// TypeScript IdentifierName: start with letter/_/$, then letters/digits/_/$.
+// Invalid characters become "_"; a leading digit (or empty result) is prefixed with "_".
+const toInterfaceName = (table: string): string => {
+    const sanitized = table.replace(/[^A-Za-z0-9_$]/g, "_");
+    return /^[A-Za-z_$]/.test(sanitized) ? sanitized : `_${sanitized}`;
+};
 (async () => {
     const output: string[] = [];
     const writeOutput = (
@@ -37,8 +44,8 @@ const connections = conf.connections || [];
             for(const table of tables) {
                 const comment = tablesCommentsAdapter[table];
                 comment && writeOutput(`// ${comment}`, 1);
-                writeOutput(`export interface ${table} {`, 1);
-                const columns = await conn.query(`DESCRIBE ${table};`);
+                writeOutput(`export interface ${toInterfaceName(table)} {`, 1);
+                const columns = await conn.query(`DESCRIBE ${conn.escapeId(table)};`);
                 const columnsCommentsAdapter = await selectTablesColumnsCommentsAdapter(conn, db, table);
                 for(const column of columns) {
                     const comment = columnsCommentsAdapter[column.Field] ? ` // ${columnsCommentsAdapter[column.Field]}`:"";
